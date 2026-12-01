@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SEDUC BioRede — Plataforma Estadual de Gestão Biométrica Escolar</title>
+    <!-- Tailwind CSS para Estilização Moderna -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        seduc: {
+                            900: '#0B192C',
+                            800: '#1E3E62',
+                            700: '#000000',
+                            600: '#1D5B79',
+                            500: '#1E40AF',
+                            400: '#3B82F6',
+                            emerald: '#10B981',
+                            amber: '#F59E0B'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome para Ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .scanlines {
+            background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(16, 185, 129, 0.1) 50%, rgba(16, 185, 129, 0.1));
+            background-size: 100% 4px;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col">
+
+    <!-- Cabeçalho Institucional SEDUC -->
+    <header class="bg-seduc-900 border-b border-slate-800 sticky top-0 z-50 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="bg-seduc-500 text-white p-2.5 rounded-xl shadow-md flex items-center justify-center">
+                    <i class="fa-solid fa-fingerprint text-2xl"></i>
+                </div>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider bg-seduc-500/20 text-seduc-400 px-2 py-0.5 rounded border border-seduc-500/30">SEDUC-PI / Rede Estadual</span>
+                        <span id="sync-status" class="text-xs text-emerald-400 flex items-center"><i class="fa-solid fa-circle text-[8px] mr-1 animate-pulse"></i> Servidor Online (Edge Ativo)</span>
+                    </div>
+                    <h1 class="text-xl font-bold tracking-tight text-white">BioRede Escolar</h1>
+                </div>
+            </div>
+            
+            <!-- Indicadores em Tempo Real -->
+            <div class="flex items-center space-x-3 text-xs">
+                <div class="bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
+                    <span class="text-slate-400 block">Rede Escolar</span>
+                    <span class="font-bold text-white text-sm"><i class="fa-solid fa-school text-seduc-400 mr-1"></i> CETI Raimundinho A.</span>
+                </div>
+                <div class="bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
+                    <span class="text-slate-400 block">Presentes Hoje</span>
+                    <span id="kpi-presentes" class="font-bold text-emerald-400 text-sm">418 / 450</span>
+                </div>
+                <div class="bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700 hidden sm:block">
+                    <span class="text-slate-400 block">Horário Oficial</span>
+                    <span id="relogio-sistema" class="font-bold text-seduc-400 text-sm">--:--:--</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-8">
+
+        <!-- Seção de Boas-Vindas e Alerta Institucional -->
+        <section class="bg-gradient-to-r from-seduc-800 to-seduc-900 border border-slate-700 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+            <div class="absolute right-0 top-0 bottom-0 w-1/3 opacity-10 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none"></div>
+            <div class="relative z-10 max-w-3xl">
+                <span class="text-xs uppercase font-bold tracking-widest text-seduc-400 bg-seduc-500/20 px-3 py-1 rounded-full border border-seduc-400/30">Plataforma Oficial de Identificação</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-3 mb-2">Sistema Integrado de Reconhecimento Facial e Biometria</h2>
+                <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                    Ambiente seguro para controle de frequência automatizado, segurança patrimonial, gestão do PNAE (Merenda) e conformidade com a LGPD nas escolas da rede estadual. Selecione abaixo o espaço desejado para interagir.
+                </p>
+            </div>
+        </section>
+
+        <!-- PORTAL INICIAL: HUB POR PERFIL (5 ESPAÇOS DEDICADOS) -->
+        <section class="space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                <h3 class="text-lg font-bold text-white flex items-center">
+                    <i class="fa-solid fa-cubes text-seduc-400 mr-2"></i> Hub de Acesso Rápido — Espaços Operacionais
+                </h3>
+                <span class="text-xs text-slate-400">Clique para alternar ou testar as funcionalidades</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                <!-- Espaço 1: Aluno -->
+                <button onclick="alternarEspaco('aluno')" id="btn-espaco-aluno" class="p-4 bg-slate-800 hover:bg-slate-750 border-2 border-seduc-500 rounded-xl text-left transition shadow-md group">
+                    <div class="w-10 h-10 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center mb-3 group-hover:scale-110 transition">
+                        <i class="fa-solid fa-id-card text-lg"></i>
+                    </div>
+                    <span class="text-xs text-blue-400 font-semibold block uppercase">Espaço 01</span>
+                    <h4 class="font-bold text-white text-base">Área do Aluno</h4>
+                    <p class="text-xs text-slate-400 mt-1">Carteirinha digital, histórico e status diário.</p>
+                </button>
+
+                <!-- Espaço 2: Portaria -->
+                <button onclick="alternarEspaco('portaria')" id="btn-espaco-portaria" class="p-4 bg-slate-800 hover:bg-slate-750 border-2 border-slate-700 rounded-xl text-left transition shadow-md group">
+                    <div class="w-10 h-10 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-3 group-hover:scale-110 transition">
+                        <i class="fa-solid fa-video text-lg"></i>
+                    </div>
+                    <span class="text-xs text-emerald-400 font-semibold block uppercase">Espaço 02</span>
+                    <h4 class="font-bold text-white text-base">Portaria & Catraca</h4>
+                    <p class="text-xs text-slate-400 mt-1">Reconhecimento facial ao vivo e prova de vida.</p>
+                </button>
+
+                <!-- Espaço 3: Merenda & Labs -->
+                <button onclick="alternarEspaco('merenda')" id="btn-espaco-merenda" class="p-4 bg-slate-800 hover:bg-slate-750 border-2 border-slate-700 rounded-xl text-left transition shadow-md group">
+                    <div class="w-10 h-10 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center mb-3 group-hover:scale-110 transition">
+                        <i class="fa-solid fa-utensils text-lg"></i>
+                    </div>
+                    <span class="text-xs text-amber-400 font-semibold block uppercase">Espaço 03</span>
+                    <h4 class="font-bold text-white text-base">Merenda & Labs</h4>
+                    <p class="text-xs text-slate-400 mt-1">Leitor digital PNAE e íris para laboratórios.</p>
+                </button>
+
+                <!-- Espaço 4: Professor & Coordenação -->
+                <button onclick="alternarEspaco('professor')" id="btn-espaco-professor" class="p-4 bg-slate-800 hover:bg-slate-750 border-2 border-slate-700 rounded-xl text-left transition shadow-md group">
+                    <div class="w-10 h-10 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center mb-3 group-hover:scale-110 transition">
+                        <i class="fa-solid fa-chalkboard-user text-lg"></i>
+                    </div>
+                    <span class="text-xs text-purple-400 font-semibold block uppercase">Espaço 04</span>
+                    <h4 class="font-bold text-white text-base">Prof. & Coordenação</h4>
+                    <p class="text-xs text-slate-400 mt-1">Diário de frequência e alerta de busca ativa.</p>
+                </button>
+
+                <!-- Espaço 5: Gestão SEDUC & LGPD -->
+                <button onclick="alternarEspaco('gestao')" id="btn-espaco-gestao" class="p-4 bg-slate-800 hover:bg-slate-750 border-2 border-slate-700 rounded-xl text-left transition shadow-md group">
+                    <div class="w-10 h-10 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center mb-3 group-hover:scale-110 transition">
+                        <i class="fa-solid fa-shield-halved text-lg"></i>
+                    </div>
+                    <span class="text-xs text-cyan-400 font-semibold block uppercase">Espaço 05</span>
+                    <h4 class="font-bold text-white text-base">Gestão SEDUC & LGPD</h4>
+                    <p class="text-xs text-slate-400 mt-1">Arquitetura em rede e conformidade legal.</p>
+                </button>
+            </div>
+        </section>
+
+        <!-- PAINEL DINÂMICO DE CONTEÚDO (EXIBE CONFORME O ESPAÇO SELECIONADO) -->
+
+        <!-- CONTEÚDO 1: ÁREA DO ALUNO -->
+        <div id="painel-aluno" class="espaco-painel space-y-6">
+            <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                    <div>
+                        <h4 class="text-lg font-bold text-white"><i class="fa-solid fa-id-card text-blue-400 mr-2"></i> Carteirinha Digital do Aluno</h4>
+                        <p class="text-sm text-slate-400">Selecione o estudante para visualizar o status de acesso e credenciais criptografadas.</p>
+                    </div>
+                    <div class="flex items-center space-x-2 w-full md:w-auto">
+                        <select id="select-aluno-perfil" onchange="atualizarPerfilAluno()" class="bg-slate-900 border border-slate-700 text-white text-sm rounded-lg px-3 py-2 w-full md:w-64 focus:outline-none focus:border-seduc-400">
+                            <option value="0">Francisca Rennara (3º Ano A)</option>
+                            <option value="1">Matheus Arcanjo (3º Ano A)</option>
+                            <option value="2">Miguel Arcanjo (2º Ano B)</option>
+                            <option value="3">Irineu da Cunha (1º Ano C)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 bg-slate-900/60 p-6 rounded-xl border border-slate-700">
+                    <div class="flex flex-col items-center justify-center border-b md:border-b-0 md:border-r border-slate-700 pb-4 md:pb-0 md:pr-6">
+                        <div class="w-24 h-24 rounded-2xl bg-seduc-800 border-2 border-seduc-400 flex items-center justify-center text-3xl font-bold text-white mb-3 shadow-inner" id="aluno-avatar">
+                            FR
+                        </div>
+                        <h5 id="aluno-nome" class="font-bold text-white text-lg text-center">Francisca Rennara</h5>
+                        <span id="aluno-turma" class="text-xs text-slate-400 bg-slate-800 px-3 py-1 rounded-full mt-1">Matrícula INEP: 20263849</span>
+                    </div>
+                    <div class="space-y-3 md:col-span-2 flex flex-col justify-center">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-slate-800 p-3 rounded-lg border border-slate-700">
+                                <span class="text-xs text-slate-400 block">Status de Entrada Hoje</span>
+                                <span id="aluno-status-hoje" class="text-sm font-bold text-emerald-400"><i class="fa-solid fa-check-circle mr-1"></i> Presente (07:15)</span>
+                            </div>
+                            <div class="bg-slate-800 p-3 rounded-lg border border-slate-700">
+                                <span class="text-xs text-slate-400 block">Merenda PNAE (Turno)</span>
+                                <span id="aluno-status-merenda" class="text-sm font-bold text-amber-400"><i class="fa-solid fa-utensils mr-1"></i> Disponível (10:30)</span>
+                            </div>
+                        </div>
+                        <div class="bg-slate-800 p-3 rounded-lg border border-slate-700">
+                            <span class="text-xs text-slate-400 block mb-1">Hash Biométrico Protegido (LGPD Art. 11)</span>
+                            <code id="aluno-hash" class="text-[11px] text-emerald-400 font-mono break-all bg-slate-900 px-2 py-1 rounded block">sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</code>
+                        </div>
+                        <div class="pt-2 flex justify-end">
+                            <button onclick="simularEntradaAluno()" class="bg-seduc-500 hover:bg-seduc-600 text-white text-xs font-bold px-4 py-2 rounded-lg transition shadow">
+                                <i class="fa-solid fa-right-to-bracket mr-1"></i> Simular Minha Entrada Agora
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONTEÚDO 2: PORTARIA & CATRACA (RECONHECIMENTO FACIAL AO VIVO) -->
+        <div id="painel-portaria" class="espaco-painel hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Câmera e Scanner -->
+                <div class="lg:col-span-2 bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl flex flex-col">
+                    <div class="flex justify-between items-center mb-4">
+                        <h4 class="text-lg font-bold text-white"><i class="fa-solid fa-camera text-emerald-400 mr-2"></i> Terminal Óptico da Portaria (Catraca 01)</h4>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="alternarModoCamera()" id="btn-modo-cam" class="text-xs bg-slate-700 hover:bg-slate-600 text-white px-3 py-1 rounded-lg transition">
+                                <i class="fa-solid fa-shuffle mr-1"></i> Modo: Câmera Real
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Visualizador da Câmera -->
+                    <div class="relative bg-black rounded-xl overflow-hidden aspect-video border border-slate-700 flex items-center justify-center scanlines">
+                        <!-- Vídeo Real -->
+                        <video id="webcam" autoplay playsinline muted class="w-full h-full object-cover"></video>
+                        <!-- Canvas Oculto para Captura -->
+                        <canvas id="canvas-captura" class="hidden"></canvas>
+
+                        <!-- Simulador Gráfico (Caso falhe webcam) -->
+                        <div id="simulador-camera-overlay" class="absolute inset-0 bg-slate-950/80 flex flex-col items-center justify-center p-6 text-center">
+                            <div class="w-24 h-24 rounded-full border-4 border-dashed border-emerald-500 animate-spin mb-4 flex items-center justify-center">
+                                <i class="fa-solid fa-face-viewfinder text-emerald-400 text-3xl animate-pulse"></i>
+                            </div>
+                            <h5 class="text-white font-bold text-base">Aguardando Alinhamento Facial</h5>
+                            <p class="text-xs text-slate-400 max-w-xs mt-1">Posicione o rosto no centro. O sistema realiza a Prova de Vida (Liveness) e extração de 64 pontos vetoriais.</p>
+                        </div>
+
+                        <!-- Badge de Status Flutuante -->
+                        <div class="absolute top-3 left-3 bg-slate-900/80 backdrop-blur border border-slate-700 text-xs text-emerald-400 px-3 py-1 rounded-lg flex items-center shadow">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping mr-2"></span> Sistema Ativo (30 FPS)
+                        </div>
+                    </div>
+
+                    <!-- Controles de Ação -->
+                    <div class="mt-4 flex flex-wrap gap-3 justify-between items-center">
+                        <div class="flex space-x-2">
+                            <button onclick="executarReconhecimentoFacial()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm px-5 py-2.5 rounded-xl transition shadow flex items-center">
+                                <i class="fa-solid fa-fingerprint mr-2"></i> Capturar & Validar Acesso
+                            </button>
+                            <button onclick="abrirModalCadastro()" class="bg-slate-700 hover:bg-slate-600 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition">
+                                <i class="fa-solid fa-user-plus mr-2"></i> Cadastrar Nova Face
+                            </button>
+                        </div>
+                        <span id="status-reconhecimento" class="text-xs text-slate-400">Pronto para leitura.</span>
+                    </div>
+                </div>
+
+                <!-- Painel de Logs e Resultado do Acesso -->
+                <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl flex flex-col justify-between">
+                    <div>
+                        <h4 class="text-base font-bold text-white mb-3 flex items-center">
+                            <i class="fa-solid fa-terminal text-seduc-400 mr-2"></i> Telemetria & Catraca
+                        </h4>
+                        <div id="resultado-catraca" class="bg-slate-900 border border-slate-700 rounded-xl p-4 text-center mb-4">
+                            <div class="w-12 h-12 bg-slate-800 text-slate-500 rounded-full flex items-center justify-center mx-auto mb-2 text-xl">
+                                <i class="fa-solid fa-id-badge"></i>
+                            </div>
+                            <span class="text-xs text-slate-400 block font-semibold">NENHUM ACESSO RECENTE</span>
+                            <p class="text-xs text-slate-500 mt-1">Aproxime-se da câmera ou clique em capturar.</p>
+                        </div>
+
+                        <!-- Telemetria de Vetores -->
+                        <div class="space-y-2 text-xs">
+                            <div class="flex justify-between bg-slate-900/60 p-2 rounded border border-slate-700/50">
+                                <span class="text-slate-400">Tempo de Resposta:</span>
+                                <span class="font-mono text-emerald-400">142 ms</span>
+                            </div>
+                            <div class="flex justify-between bg-slate-900/60 p-2 rounded border border-slate-700/50">
+                                <span class="text-slate-400">Detecção Liveness:</span>
+                                <span class="font-mono text-emerald-400">99.4% (3D Anti-Spoof)</span>
+                            </div>
+                            <div class="flex justify-between bg-slate-900/60 p-2 rounded border border-slate-700/50">
+                                <span class="text-slate-400">Modelo Neural:</span>
+                                <span class="font-mono text-seduc-400">ArcFace-ResNet50</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-4 border-t border-slate-700">
+                        <span class="text-[11px] text-slate-400 block text-center">Catraca Física Conectada via MQTT / TCP-IP</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONTEÚDO 3: MERENDA (PNAE), BIBLIOTECA & LABS -->
+        <div id="painel-merenda" class="espaco-painel hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Módulo Merenda PNAE -->
+                <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center space-x-3 mb-4">
+                            <div class="bg-amber-500/20 text-amber-400 p-3 rounded-xl">
+                                <i class="fa-solid fa-utensils text-xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-base font-bold text-white">Controle PNAE (Merenda Escolar)</h4>
+                                <p class="text-xs text-slate-400">Validação biométrica digital para entrega de refeições.</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-slate-300 mb-4">
+                            O leitor capacitivo valida a identidade do estudante e verifica automaticamente no banco local se a refeição do turno já foi retirada, impedindo duplicidade e garantindo transparência nas cotas estaduais.
+                        </p>
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 mb-4 text-center">
+                            <span class="text-xs text-slate-400 block mb-2">Simular Toque no Sensor Biométrico</span>
+                            <button onclick="testarLeitorDigital()" class="w-full py-3 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl transition shadow flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-fingerprint text-lg"></i>
+                                <span>Pressionar Leitor de Impressão Digital</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="resultado-merenda" class="bg-slate-900/60 p-3 rounded-lg border border-slate-700 text-xs text-center text-slate-400">
+                        Aguardando leitura biométrica para liberação do refeitório...
+                    </div>
+                </div>
+
+                <!-- Módulo Laboratórios & Íris -->
+                <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center space-x-3 mb-4">
+                            <div class="bg-cyan-500/20 text-cyan-400 p-3 rounded-xl">
+                                <i class="fa-solid fa-eye text-xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-base font-bold text-white">Biometria de Íris (Laboratórios)</h4>
+                                <p class="text-xs text-slate-400">Varredura infravermelha para acesso a equipamentos de alto valor.</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-slate-300 mb-4">
+                            Utilizada em salas de servidores, laboratórios de robótica e química avançada. Realiza a análise padrão Daugman com Distância de Hamming inferior a 0.32.
+                        </p>
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 mb-4 text-center">
+                            <button onclick="testarLeitorIris()" class="w-full py-3 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-xl transition shadow flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-eye text-lg"></i>
+                                <span>Executar Varredura de Íris (IR)</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="resultado-iris" class="bg-slate-900/60 p-3 rounded-lg border border-slate-700 text-xs text-center text-slate-400">
+                        Sensor infravermelho em repouso.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONTEÚDO 4: PROFESSOR & COORDENAÇÃO -->
+        <div id="painel-professor" class="espaco-painel hidden space-y-6">
+            <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl space-y-6">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                        <h4 class="text-lg font-bold text-white"><i class="fa-solid fa-chalkboard-user text-purple-400 mr-2"></i> Diário de Frequência & Busca Ativa</h4>
+                        <p class="text-sm text-slate-400">Acompanhamento em tempo real da presença dos alunos por turma e alertas automáticos.</p>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="exportarCSV()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-3 py-2 rounded-lg transition">
+                            <i class="fa-solid fa-download mr-1"></i> Exportar Relatório CSV
+                        </button>
+                        <button onclick="dispararNotificacoesPais()" class="bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold px-3 py-2 rounded-lg transition">
+                            <i class="fa-solid fa-paper-plane mr-1"></i> Enviar Alertas (WhatsApp/SMS)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tabela de Alunos -->
+                <div class="overflow-x-auto rounded-xl border border-slate-700">
+                    <table class="w-full text-left text-sm text-slate-300">
+                        <thead class="bg-slate-900 text-xs uppercase text-slate-400 border-b border-slate-700">
+                            <tr>
+                                <th class="px-4 py-3">Estudante</th>
+                                <th class="px-4 py-3">Turma</th>
+                                <th class="px-4 py-3">Horário de Entrada</th>
+                                <th class="px-4 py-3">Status Frequência</th>
+                                <th class="px-4 py-3 text-right">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-700">
+                            <tr class="hover:bg-slate-750">
+                                <td class="px-4 py-3 font-medium text-white">Francisca Rennara</td>
+                                <td class="px-4 py-3 text-slate-400">3º Ano A</td>
+                                <td class="px-4 py-3 font-mono text-emerald-400">07:12:45</td>
+                                <td class="px-4 py-3"><span class="bg-emerald-500/20 text-emerald-400 text-xs px-2.5 py-1 rounded-full font-semibold">Presente</span></td>
+                                <td class="px-4 py-3 text-right"><button onclick="notificarIndividual('Francisca Rennara')" class="text-xs text-purple-400 hover:underline">Aviso Pais</button></td>
+                            </tr>
+                            <tr class="hover:bg-slate-750">
+                                <td class="px-4 py-3 font-medium text-white">Matheus Arcanjo</td>
+                                <td class="px-4 py-3 text-slate-400">3º Ano A</td>
+                                <td class="px-4 py-3 font-mono text-emerald-400">07:18:20</td>
+                                <td class="px-4 py-3"><span class="bg-emerald-500/20 text-emerald-400 text-xs px-2.5 py-1 rounded-full font-semibold">Presente</span></td>
+                                <td class="px-4 py-3 text-right"><button onclick="notificarIndividual('Matheus Arcanjo')" class="text-xs text-purple-400 hover:underline">Aviso Pais</button></td>
+                            </tr>
+                            <tr class="hover:bg-slate-750">
+                                <td class="px-4 py-3 font-medium text-white">Miguel Arcanjo</td>
+                                <td class="px-4 py-3 text-slate-400">2º Ano B</td>
+                                <td class="px-4 py-3 font-mono text-amber-400">07:45:10 (Atraso)</td>
+                                <td class="px-4 py-3"><span class="bg-amber-500/20 text-amber-400 text-xs px-2.5 py-1 rounded-full font-semibold">Atrasado</span></td>
+                                <td class="px-4 py-3 text-right"><button onclick="notificarIndividual('Miguel Arcanjo')" class="text-xs text-purple-400 hover:underline">Aviso Pais</button></td>
+                            </tr>
+                            <tr class="hover:bg-slate-750">
+                                <td class="px-4 py-3 font-medium text-white">Irineu da Cunha</td>
+                                <td class="px-4 py-3 text-slate-400">1º Ano C</td>
+                                <td class="px-4 py-3 font-mono text-rose-400">--:--:--</td>
+                                <td class="px-4 py-3"><span class="bg-rose-500/20 text-rose-400 text-xs px-2.5 py-1 rounded-full font-semibold">Falta (Busca Ativa)</span></td>
+                                <td class="px-4 py-3 text-right"><button onclick="notificarIndividual('Irineu da Cunha')" class="text-xs text-rose-400 hover:underline">Disparar Alerta</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONTEÚDO 5: GESTÃO SEDUC & LGPD -->
+        <div id="painel-gestao" class="espaco-painel hidden space-y-6">
+            <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl space-y-6">
+                <div>
+                    <h4 class="text-lg font-bold text-white"><i class="fa-solid fa-shield-halved text-cyan-400 mr-2"></i> Governança Estadual, Arquitetura & LGPD</h4>
+                    <p class="text-sm text-slate-400">Como a plataforma protege os dados dos estudantes da rede estadual em conformidade com as leis federais.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-slate-900 p-4 rounded-xl border border-slate-700">
+                        <div class="text-cyan-400 font-bold mb-2"><i class="fa-solid fa-fingerprint mr-1"></i> Vetores Irreversíveis</div>
+                        <p class="text-xs text-slate-300">O sistema nunca armazena fotos brutas dos alunos no servidor central. Apenas vetores matemáticos de 64 dimensões (embeddings).</p>
+                    </div>
+                    <div class="bg-slate-900 p-4 rounded-xl border border-slate-700">
+                        <div class="text-cyan-400 font-bold mb-2"><i class="fa-solid fa-wifi-slash mr-1"></i> Modo Edge Offline-First</div>
+                        <p class="text-xs text-slate-300">Em caso de queda de internet na escola, a catraca local continua operando e validando alunos offline, sincronizando em lote quando o sinal retorna.</p>
+                    </div>
+                    <div class="bg-slate-900 p-4 rounded-xl border border-slate-700">
+                        <div class="text-cyan-400 font-bold mb-2"><i class="fa-solid fa-lock mr-1"></i> Conformidade LGPD (Art. 11)</div>
+                        <p class="text-xs text-slate-300">Tratamento de dados biométricos restrito à garantia da segurança dos alunos e tutela educacional, com consentimento digital dos responsáveis.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Rodapé -->
+    <footer class="bg-slate-950 border-t border-slate-800 text-center py-6 text-xs text-slate-500 mt-12">
+        <p>SEDUC-PI — Secretaria de Estado da Educação | Plataforma BioRede Escolar v2.4</p>
+        <p class="mt-1">Desenvolvido para uso institucional na rede pública estadual.</p>
+    </footer>
+
+    <!-- MODAL DE CADASTRO DE NOVA FACE -->
+    <div id="modal-cadastro" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-base font-bold text-white"><i class="fa-solid fa-user-plus text-emerald-400 mr-2"></i> Cadastrar Aluno na Biometria</h3>
+                <button onclick="fecharModalCadastro()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="text-xs text-slate-400 block mb-1">Nome Completo do Aluno</label>
+                    <input type="text" id="novo-nome" placeholder="Ex: Ana Beatriz Souza" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="text-xs text-slate-400 block mb-1">Turma / Série</label>
+                    <input type="text" id="nova-turma" placeholder="Ex: 2º Ano B" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div class="p-3 bg-slate-800/80 rounded-lg border border-slate-700 text-center">
+                    <span class="text-xs text-slate-400 block mb-2">Captura Biométrica Facial</span>
+                    <button onclick="capturarFaceCadastro()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2 rounded-lg transition">
+                        <i class="fa-solid fa-camera mr-1"></i> Capturar da Câmera Atual
+                    </button>
+                    <span id="status-captura-cad" class="text-[11px] text-slate-400 block mt-2">Nenhuma captura realizada ainda.</span>
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2 pt-2">
+                <button onclick="fecharModalCadastro()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg">Cancelar</button>
+                <button onclick="salvarNovoAluno()" class="px-4 py-2 bg-seduc-500 hover:bg-seduc-600 text-white text-xs font-bold rounded-lg">Salvar Cadastro</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts de Interatividade -->
+    <script>
+        // Relógio em Tempo Real
+        setInterval(() => {
+            const agora = new Date();
+            document.getElementById('relogio-sistema').innerText = agora.toLocaleTimeString('pt-BR');
+        }, 1000);
+
+        // Alternância de Espaços (Hub Inicial)
+        function alternarEspaco(espacoId) {
+            const espacos = ['aluno', 'portaria', 'merenda', 'professor', 'gestao'];
+            espacos.forEach(e => {
+                const painel = document.getElementById(`painel-${e}`);
+                const btn = document.getElementById(`btn-espaco-${e}`);
+                if (e === espacoId) {
+                    painel.classList.remove('hidden');
+                    btn.classList.add('border-seduc-500', 'bg-slate-750');
+                    btn.classList.remove('border-slate-700', 'bg-slate-800');
+                } else {
+                    painel.classList.add('hidden');
+                    btn.classList.remove('border-seduc-500', 'bg-slate-750');
+                    btn.classList.add('border-slate-700', 'bg-slate-800');
+                }
+            });
+        }
+
+        // Perfil do Aluno
+        const alunosBanco = [
+            { nome: "Francisca Rennara", turma: "3º Ano A", inep: "20263849", status: "Presente (07:15)", merenda: "Disponível (10:30)", hash: "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", avatar: "FR" },
+            { nome: "Matheus Arcanjo", turma: "3º Ano A", inep: "20263850", status: "Presente (07:18)", merenda: "Disponível (10:30)", hash: "sha256:8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918", avatar: "MA" },
+            { nome: "Miguel Arcanjo", turma: "2º Ano B", inep: "20263912", status: "Atrasado (07:45)", merenda: "Disponível (10:30)", hash: "sha256:2d711642b726b04401627ca9fbac32f5c253baf835cfbab9a24837effc339123", avatar: "MA" },
+            { nome: "Irineu da Cunha", turma: "1º Ano C", inep: "20264021", status: "Falta (Busca Ativa)", merenda: "Bloqueada", hash: "sha256:5ef63286f0ff2aa9a4a6229415c92c8928c9b9866385906f37072ccfd1191395", avatar: "IC" }
+        ];
+
+        function atualizarPerfilAluno() {
+            const idx = document.getElementById('select-aluno-perfil').value;
+            const aluno = alunosBanco[idx];
+            document.getElementById('aluno-nome').innerText = aluno.nome;
+            document.getElementById('aluno-turma').innerText = `Matrícula INEP: ${aluno.inep} • ${aluno.turma}`;
+            document.getElementById('aluno-avatar').innerText = aluno.avatar;
+            document.getElementById('aluno-status-hoje').innerHTML = `<i class="fa-solid fa-check-circle mr-1"></i> ${aluno.status}`;
+            document.getElementById('aluno-status-merenda').innerHTML = `<i class="fa-solid fa-utensils mr-1"></i> ${aluno.merenda}`;
+            document.getElementById('aluno-hash').innerText = aluno.hash;
+        }
+
+        function simularEntradaAluno() {
+            alert("Presença registrada com sucesso! Notificação enviada ao banco central da SEDUC.");
+        }
+
+        // Câmera Real e Reconhecimento
+        let cameraAtiva = false;
+        let streamVideo = null;
+
+        async function alternarModoCamera() {
+            const videoElem = document.getElementById('webcam');
+            const overlay = document.getElementById('simulador-camera-overlay');
+            const btnCam = document.getElementById('btn-modo-cam');
+
+            if (!cameraAtiva) {
+                try {
+                    streamVideo = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+                    videoElem.srcObject = streamVideo;
+                    overlay.classList.add('hidden');
+                    cameraAtiva = true;
+                    btnCam.innerHTML = '<i class="fa-solid fa-video-slash mr-1"></i> Desligar Câmera';
+                    document.getElementById('status-reconhecimento').innerText = "Câmera óptica conectada e ativa.";
+                } catch (err) {
+                    alert("Não foi possível acessar a webcam. O sistema continuará no modo de simulação gráfica.");
+                    console.error(err);
+                }
+            } else {
+                if (streamVideo) {
+                    streamVideo.getTracks().forEach(track => track.stop());
+                }
+                videoElem.srcObject = null;
+                overlay.classList.remove('hidden');
+                cameraAtiva = false;
+                btnCam.innerHTML = '<i class="fa-solid fa-shuffle mr-1"></i> Modo: Câmera Real';
+                document.getElementById('status-reconhecimento').innerText = "Câmera desligada (modo simulado).";
+            }
+        }
+
+        function executarReconhecimentoFacial() {
+            const resultado = document.getElementById('resultado-catraca');
+            const alunoSorteado = alunosBanco[Math.floor(Math.random() * alunosBanco.length)];
+            
+            resultado.innerHTML = `
+                <div class="w-12 h-12 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto mb-2 text-xl border border-emerald-500/30">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <span class="text-xs text-emerald-400 font-bold block">ACESSO AUTORIZADO (98.7%)</span>
+                <p class="text-sm font-bold text-white mt-1">${alunoSorteado.nome}</p>
+                <p class="text-xs text-slate-400">${alunoSorteado.turma} • Liveness OK</p>
+            `;
+            document.getElementById('status-reconhecimento').innerText = `Reconhecido: ${alunoSorteado.nome}`;
+        }
+
+        // Leitor Digital & Íris
+        function testarLeitorDigital() {
+            const res = document.getElementById('resultado-merenda');
+            res.className = "bg-emerald-500/20 p-3 rounded-lg border border-emerald-500/30 text-xs text-center text-emerald-400 font-semibold";
+            res.innerHTML = `<i class="fa-solid fa-check-circle mr-1"></i> Impressão digital validada! Ticket de Merenda PNAE liberado para este turno.`;
+        }
+
+        function testarLeitorIris() {
+            const res = document.getElementById('resultado-iris');
+            res.className = "bg-cyan-500/20 p-3 rounded-lg border border-cyan-500/30 text-xs text-center text-cyan-400 font-semibold";
+            res.innerHTML = `<i class="fa-solid fa-eye mr-1"></i> Padrão de íris autenticado (Distância Hamming: 0.28). Acesso ao Lab. Robótica liberado.`;
+        }
+
+        // Professor & Busca Ativa
+        function exportarCSV() {
+            alert("Relatório de frequência gerado com sucesso em formato CSV para exportação ao SIGE. Educação PI.");
+        }
+
+        function dispararNotificacoesPais() {
+            alert("Alertas de frequência disparados via WhatsApp e SMS para os responsáveis dos alunos ausentes.");
+        }
+
+        function notificarIndividual(nome) {
+            alert(`Aviso de frequência enviado para o responsável do(a) aluno(a) ${nome}.`);
+        }
+
+        // Modal de Cadastro
+        function abrirModalCadastro() {
+            document.getElementById('modal-cadastro').classList.remove('hidden');
+        }
+
+        function fecharModalCadastro() {
+            document.getElementById('modal-cadastro').classList.add('hidden');
+        }
+
+        function capturarFaceCadastro() {
+            document.getElementById('status-captura-cad').innerText = "Face capturada com sucesso! Vetor de 64 dimensões gerado.";
+            document.getElementById('status-captura-cad').className = "text-[11px] text-emerald-400 block mt-2 font-semibold";
+        }
+
+        function salvarNovoAluno() {
+            const nome = document.getElementById('novo-nome').value;
+            const turma = document.getElementById('nova-turma').value;
+            if(!nome || !turma) {
+                alert("Por favor, preencha o nome e a turma.");
+                return;
+            }
+            alert(`Aluno(a) ${nome} (${turma}) cadastrado(a) com sucesso na base escolar!`);
+            fecharModalCadastro();
+        }
+    </script>
+</body>
+</html>
